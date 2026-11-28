@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Little Birthday Surprise ✨</title>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --font-serif: 'Playfair Display', serif;
+      --font-sans: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 0;
+      background-color: #fdf6f5;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .font-serif-custom {
+      font-family: var(--font-serif);
+    }
+
+    /* Screen Transitions */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      transform: scale(0.98);
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    /* ================= SCREEN 1: ENVELOPE ANIMATION ================= */
+    .envelope-wrapper {
+      position: relative;
+      width: 280px;
+      height: 190px;
+      margin: 2rem auto;
+      perspective: 1000px;
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: #f3e5e8;
+      border-radius: 12px;
+      box-shadow: 0 15px 35px rgba(219, 112, 147, 0.15);
+    }
+
+    .letter-card {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      bottom: 10px;
+      height: 160px;
+      background: #fff;
+      background-image: radial-gradient(#f8c8dc 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      color: #d65a82;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s;
+      z-index: 2;
+    }
+
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      border-left: 140px solid #faeef0;
+      border-right: 140px solid #f7e6e9;
+      border-bottom: 105px solid #f2dce0;
+      border-top: 85px solid transparent;
+      border-radius: 0 0 12px 12px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 140px solid transparent;
+      border-right: 140px solid transparent;
+      border-top: 105px solid #edd1d7;
+      transform-origin: top;
+      transition: transform 0.6s ease;
+      z-index: 4;
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 85px;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      background: #e0537c;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 10px rgba(224, 83, 124, 0.4);
+      z-index: 5;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    /* Opened State */
+    .envelope-wrapper.opened .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+    .envelope-wrapper.opened .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+    }
+    .envelope-wrapper.opened .letter-card {
+      transform: translateY(-75px);
+    }
+
+    /* Character Pop-up */
+    .char-pop {
+      position: absolute;
+      bottom: -10px;
+      font-size: 3.5rem;
+      opacity: 0;
+      transform: translateY(20px) scale(0.8);
+      transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s;
+      z-index: 6;
+    }
+    .char-left { left: -25px; }
+    .char-right { right: -25px; }
+    .envelope-wrapper.opened .char-pop {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* ================= SCREEN 2: DARK ROOM & LIGHT RAYS ================= */
+    .dark-room {
+      background: radial-gradient(circle at top, #1b2238 0%, #0d111d 100%);
+      color: white;
+    }
+    .light-rays {
+      position: absolute;
+      top: -50%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200vw;
+      height: 200vh;
+      background: radial-gradient(circle at 50% 20%, rgba(255, 245, 200, 0.95) 0%, rgba(255, 223, 140, 0.4) 40%, transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease;
+    }
+    .dark-room.lights-on .light-rays {
+      opacity: 1;
+    }
+
+    /* ================= SCREEN 3: PASTEL WALLPAPER ================= */
+    .pastel-room {
+      background: repeating-linear-gradient(
+        90deg,
+        #fff5f7,
+        #fff5f7 28px,
+        #ffe9ee 28px,
+        #ffe9ee 56px
+      );
+    }
+
+    /* ================= SCREEN 4: CAKE CUTTING ================= */
+    .cake-container {
+      position: relative;
+      width: 240px;
+      height: 220px;
+      margin: 1.5rem auto;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .cake-half {
+      position: absolute;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .cake-left { left: 0; }
+    .cake-right { right: 0; }
+
+    .cake-container.cut .cake-left {
+      transform: translateX(-22px) rotate(-3deg);
+    }
+    .cake-container.cut .cake-right {
+      transform: translateX(22px) rotate(3deg);
+    }
+
+    .cut-line {
+      position: absolute;
+      top: 15px;
+      bottom: 15px;
+      left: 50%;
+      width: 2px;
+      border-left: 3px dashed #ff4d79;
+      transform: translateX(-50%);
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+
+    .cut-handle {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      background: #ff4d79;
+      border: 3px solid white;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(255, 77, 121, 0.5);
+      z-index: 11;
+      animation: bounceDown 1.5s infinite;
+    }
+
+    @keyframes bounceDown {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, 14px); }
+    }
+
+    /* ================= SCREEN 7: NOTEBOOK PAPER ================= */
+    .notebook-paper {
+      background-color: #fffdf9;
+      background-image: linear-gradient(#e6eef8 1px, transparent 1px);
+      background-size: 100% 28px;
+      line-height: 28px;
+      padding: 28px 24px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      border-left: 3px solid #f7a8b8;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Mobile-First Container -->
+  <div class="relative w-full max-w-md mx-auto h-screen overflow-hidden shadow-2xl bg-[#fdf6f5]">
+
+    <!-- SCREEN 1: THE ENVELOPE -->
+    <section id="screen-1" class="screen active text-center">
+      <p class="text-pink-400 italic text-sm mb-1">a little something</p>
+      <h1 class="font-serif-custom text-3xl text-gray-800 font-bold mb-6">
+        There's something <span class="text-pink-500">for you</span>
+      </h1>
+
+      <div id="envelope" class="envelope-wrapper">
+        <div class="envelope-back"></div>
+        <div class="letter-card">for <span class="user-name ml-1.5 font-bold">Aanya</span></div>
+        <div class="envelope-front"></div>
+        <div class="envelope-flap"></div>
+        <div class="wax-seal">❤</div>
+        <!-- Cute Characters (Replace emojis with your 3D PNGs) -->
+        <div class="char-pop char-left">🧸</div>
+        <div class="char-pop char-right">🐰</div>
+      </div>
+
+      <button id="open-btn" onclick="openEnvelope()" class="mt-8 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3.5 px-8 rounded-full shadow-lg shadow-pink-200 transition transform active:scale-95">
+        Open your surprise ✨
+      </button>
+    </section>
+
+    <!-- SCREEN 2: DARK ROOM REVEAL -->
+    <section id="screen-2" class="screen dark-room text-center">
+      <div class="light-rays"></div>
+      <div class="text-6xl mb-6 animate-pulse">😴🧸</div>
+      <h2 class="font-serif-custom text-2xl mb-3 text-yellow-100">Shhh...</h2>
+      <p class="text-gray-300 text-sm max-w-xs leading-relaxed mb-8">
+        The room is waiting for you. Someone left the lights off on purpose.
+      </p>
+      <button onclick="turnOnLights()" class="bg-yellow-400 hover:bg-yellow-300 text-gray-900 font-bold py-3.5 px-8 rounded-full shadow-[0_0_25px_rgba(250,204,21,0.6)] transition transform active:scale-95">
+        Turn on the lights 💡
+      </button>
+    </section>
+
+    <!-- SCREEN 3: BIRTHDAY ROOM -->
+    <section id="screen-3" class="screen pastel-room text-center">
+      <div class="text-3xl tracking-widest mb-4">🚩🎉🎈🎊🚩</div>
+      <div class="text-7xl mb-4 animate-bounce">🧸🎁</div>
+      <span class="bg-pink-100 text-pink-600 text-xs font-semibold px-4 py-1.5 rounded-full mb-3 inline-block">
+        28 September
+      </span>
+      <h2 class="font-serif-custom text-3xl text-gray-800 font-bold mb-2">
+        Look who's having a birthday...
+      </h2>
+      <p class="font-serif-custom text-2xl text-pink-500 font-bold mb-8">
+        Happy Birthday, <span class="user-name">Aanya</span> ✨
+      </p>
+      <button onclick="nextScreen(4)" class="bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3.5 px-8 rounded-full shadow-lg transition transform active:scale-95">
+        There's more 🎁
+      </button>
+    </section>
+
+    <!-- SCREEN 4: INTERACTIVE CAKE CUTTING -->
+    <section id="screen-4" class="screen bg-[#fff8f6] text-center">
+      <h2 id="cake-title" class="font-serif-custom text-3xl text-gray-800 font-bold mb-1">
+        Cake time ✨
+      </h2>
+      <p id="cake-subtitle" class="text-gray-500 text-sm mb-4">
+        Swipe down across the cake, top to bottom.
+      </p>
+
+      <!-- Interactive Cake -->
+      <div id="cake-box" class="cake-container">
+        <div id="cut-line" class="cut-line"></div>
+        <div id="cut-handle" class="cut-handle"></div>
+
+        <!-- Left Half SVG -->
+        <div class="cake-half cake-left">
+          <svg width="240" height="220" viewBox="0 0 240 220">
+            <!-- Candles -->
+            <rect x="85" y="25" width="8" height="30" rx="4" fill="#ff8fab"/>
+            <circle cx="89" cy="18" r="5" fill="#ffb703"/>
+            <rect x="116" y="20" width="8" height="35" rx="4" fill="#8ecae6"/>
+            <circle cx="120" cy="13" r="5" fill="#ffb703"/>
+            <!-- Top Tier -->
+            <rect x="60" y="55" width="120" height="45" rx="10" fill="#ffc2d1"/>
+            <!-- Middle Tier -->
+            <rect x="40" y="100" width="160" height="50" rx="10" fill="#ffe5ec"/>
+            <!-- Bottom Tier -->
+            <rect x="20" y="150" width="200" height="55" rx="12" fill="#ff8fab"/>
+            <!-- Plate -->
+            <rect x="10" y="205" width="220" height="10" rx="5" fill="#e5e5e5"/>
+          </svg>
+        </div>
+
+        <!-- Right Half SVG -->
+        <div class="cake-half cake-right">
+          <svg width="240" height="220" viewBox="0 0 240 220" style="margin-left: -120px;">
+            <!-- Candles -->
+            <rect x="116" y="20" width="8" height="35" rx="4" fill="#8ecae6"/>
+            <circle cx="120" cy="13" r="5" fill="#ffb703"/>
+            <rect x="147" y="25" width="8" height="30" rx="4" fill="#ff8fab"/>
+            <circle cx="151" cy="18" r="5" fill="#ffb703"/>
+            <!-- Top Tier -->
+            <rect x="60" y="55" width="120" height="45" rx="10" fill="#ffc2d1"/>
+            <!-- Middle Tier -->
+            <rect x="40" y="100" width="160" height="50" rx="10" fill="#ffe5ec"/>
+            <!-- Bottom Tier -->
+            <rect x="20" y="150" width="200" height="55" rx="12" fill="#ff8fab"/>
+            <!-- Plate -->
+            <rect x="10" y="205" width="220" height="10" rx="5" fill="#e5e5e5"/>
+          </svg>
+        </div>
+      </div>
+
+      <button id="wish-next-btn" onclick="nextScreen(5)" class="hidden mt-6 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3.5 px-8 rounded-full shadow-lg transition transform active:scale-95">
+        Make a wish &gt;
+      </button>
+    </section>
+
+    <!-- SCREEN 5: MAKE A WISH -->
+    <section id="screen-5" class="screen bg-[#fdf6f5] text-center">
+      <div class="text-6xl mb-4">🧸🙏🎂</div>
+      <h2 id="wish-title" class="font-serif-custom text-3xl text-gray-800 font-bold mb-2">
+        Close your eyes...
+      </h2>
+      <p id="wish-sub" class="text-gray-500 text-sm max-w-xs mb-8">
+        Make a little wish for the year ahead.
+      </p>
+      <button id="made-wish-btn" onclick="makeWish()" class="bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3.5 px-8 rounded-full shadow-lg transition transform active:scale-95">
+        I made my wish ✨
+      </button>
+    </section>
+
+    <!-- SCREEN 6: POLAROID GALLERY -->
+    <section id="screen-6" class="screen bg-[#faf3f0] text-center">
+      <h2 class="font-serif-custom text-2xl text-gray-800 font-bold mb-5">
+        Some moments are worth keeping forever.
+      </h2>
+
+      <div class="grid grid-cols-2 gap-4 w-full max-w-xs mb-6">
+        <div class="bg-white p-2.5 pb-6 rounded shadow-md transform -rotate-3">
+          <div class="bg-pink-100 h-24 rounded flex items-center justify-center text-3xl">🧺☀️</div>
+          <p class="font-serif-custom text-xs text-gray-600 mt-2">that sunny picnic</p>
+        </div>
+        <div class="bg-white p-2.5 pb-6 rounded shadow-md transform rotate-3">
+          <div class="bg-indigo-100 h-24 rounded flex items-center justify-center text-3xl">✨🌙</div>
+          <p class="font-serif-custom text-xs text-gray-600 mt-2">counting stars</p>
+        </div>
+        <div class="bg-white p-2.5 pb-6 rounded shadow-md transform rotate-2">
+          <div class="bg-amber-100 h-24 rounded flex items-center justify-center text-3xl">🧁👩‍🍳</div>
+          <p class="font-serif-custom text-xs text-gray-600 mt-2">the great baking</p>
+        </div>
+        <div class="bg-white p-2.5 pb-6 rounded shadow-md transform -rotate-2">
+          <div class="bg-emerald-100 h-24 rounded flex items-center justify-center text-3xl">⛰️🌅</div>
+          <p class="font-serif-custom text-xs text-gray-600 mt-2">top of the world</p>
+        </div>
+      </div>
+
+      <button onclick="nextScreen(7)" class="bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3.5 px-8 rounded-full shadow-lg transition transform active:scale-95">
+        Read your letter 💌
+      </button>
+    </section>
+
+    <!-- SCREEN 7: PERSONAL LETTER -->
+    <section id="screen-7" class="screen bg-[#f8eff2] text-left">
+      <div class="notebook-paper w-full max-w-xs text-gray-700 text-sm">
+        <p class="font-serif-custom text-lg font-bold text-pink-600 mb-2">
+          For you, <span class="user-name">Aanya</span>...
+        </p>
+        <p>
+          <span class="font-serif-custom text-3xl font-bold text-pink-500 float-left mr-2 leading-none">H</span>
+          appy Birthday! Today is all about celebrating the wonderful person you are. Thank you for bringing so much warmth, laughter, and magic into every single day. May all your dreams take flight this year.
+        </p>
+        <p class="mt-4 font-serif-custom italic text-right text-gray-600">
+          — Someone Special
+        </p>
+      </div>
+
+      <button onclick="nextScreen(8)" class="mt-6 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-7 rounded-full shadow-lg transition transform active:scale-95">
+        One last thing 👑
+      </button>
+    </section>
+
+    <!-- SCREEN 8: FINAL OUTRO -->
+    <section id="screen-8" class="screen bg-gradient-to-b from-pink-100 to-rose-200 text-center">
+      <div class="text-7xl mb-4 animate-bounce">🧸🎈</div>
+      <h1 class="font-serif-custom text-3xl text-gray-800 font-bold mb-3">
+        Happy Birthday, <span class="user-name text-pink-600">Aanya</span>! 🎂
+      </h1>
+      <p class="text-gray-700 text-sm max-w-xs leading-relaxed mb-6">
+        May this year bring you countless little reasons to smile.
+      </p>
+      <p class="font-serif-custom italic text-pink-700 mb-8">
+        — with love, Someone Special
+      </p>
+
+      <button onclick="resetApp()" class="bg-white text-pink-600 font-semibold py-3 px-7 rounded-full shadow-md hover:bg-pink-50 transition">
+        Replay the surprise ↻
+      </button>
+    </section>
+
+  </div>
+
+  <!-- Background Soft Audio (Optional: Add your own MP3 link) -->
+  <audio id="bg-music" loop>
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // URL Parameter Support (?name=Riya)
+    const params = new URLSearchParams(window.location.search);
+    const recipientName = params.get('name') || 'Aanya';
+    document.querySelectorAll('.user-name').forEach(el => el.textContent = recipientName);
+
+    function nextScreen(step) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(`screen-${step}`).classList.add('active');
+    }
+
+    // Screen 1: Envelope Opening
+    function openEnvelope() {
+      const music = document.getElementById('bg-music');
+      music.volume = 0.4;
+      music.play().catch(() => {}); // Play on user click
+
+      document.getElementById('envelope').classList.add('opened');
+      document.getElementById('open-btn').style.opacity = '0';
+
+      setTimeout(() => {
+        nextScreen(2);
+      }, 2200);
+    }
+
+    // Screen 2: Dark Room to Light Room
+    function turnOnLights() {
+      const room = document.getElementById('screen-2');
+      room.classList.add('lights-on');
+      setTimeout(() => {
+        nextScreen(3);
+        fireConfetti();
+      }, 1100);
+    }
+
+    // Screen 4: Top-to-Bottom Swipe Cake Cutting
+    const cakeBox = document.getElementById('cake-box');
+    let startY = null;
+    let isCut = false;
+
+    cakeBox.addEventListener('pointerdown', (e) => {
+      if (isCut) return;
+      startY = e.clientY;
+    });
+
+    cakeBox.addEventListener('pointermove', (e) => {
+      if (startY === null || isCut) return;
+      const diffY = e.clientY - startY;
+      // Trigger cut if swiped down at least 65px
+      if (diffY > 65) {
+        isCut = true;
+        cakeBox.classList.add('cut');
+        document.getElementById('cut-line').style.opacity = '0';
+        document.getElementById('cut-handle').style.opacity = '0';
+        document.getElementById('cake-title').textContent = 'You did it! 🎉';
+        document.getElementById('cake-subtitle').textContent = 'Make a sweet slice!';
+        document.getElementById('wish-next-btn').classList.remove('hidden');
+        fireConfetti();
+      }
+    });
+
+    cakeBox.addEventListener('pointerup', () => { startY = null; });
+
+    // Screen 5: Make a Wish
+    function makeWish() {
+      fireConfetti();
+      document.getElementById('wish-title').textContent = 'Your wish is on its way ✨';
+      document.getElementById('wish-sub').textContent = 'Somewhere, a tiny star just said yes.';
+      document.getElementById('made-wish-btn').style.display = 'none';
+
+      setTimeout(() => {
+        nextScreen(6);
+      }, 2000);
+    }
+
+    // Confetti Helper
+    function fireConfetti() {
+      confetti({
+        particleCount: 60,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    }
+
+    // Replay
+    function resetApp() {
+      isCut = false;
+      document.getElementById('envelope').classList.remove('opened');
+      document.getElementById('open-btn').style.opacity = '1';
+      document.getElementById('screen-2').classList.remove('lights-on');
+      cakeBox.classList.remove('cut');
+      document.getElementById('cut-line').style.opacity = '1';
+      document.getElementById('cut-handle').style.opacity = '1';
+      document.getElementById('cake-title').textContent = 'Cake time ✨';
+      document.getElementById('cake-subtitle').textContent = 'Swipe down across the cake, top to bottom.';
+      document.getElementById('wish-next-btn').classList.add('hidden');
+      document.getElementById('wish-title').textContent = 'Close your eyes...';
+      document.getElementById('wish-sub').textContent = 'Make a little wish for the year ahead.';
+      document.getElementById('made-wish-btn').style.display = 'inline-block';
+      nextScreen(1);
+    }
+  </script>
+</body>
+</html>
